@@ -1,0 +1,8 @@
+[build]
+  command = ""
+  publish = "."
+
+[[headers]]
+  for = "/feishu/*"
+  [headers.values]
+    Cache-Control = "no-store"

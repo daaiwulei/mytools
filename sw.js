@@ -1,51 +1,40 @@
-const PAGE_CACHE = 'daily-pages-v1'
-const ASSET_CACHE = 'daily-assets-v1'
+const CACHE = 'daily-static-v2';
+const SHELL = ['./', './index.html', './styles.css', './config.js', './feishu.js', './app.js', './manifest.webmanifest', './favicon.png', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
-self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const keys = await caches.keys()
-    await Promise.all(keys
-      .filter((key) => ![PAGE_CACHE, ASSET_CACHE].includes(key))
-      .map((key) => caches.delete(key)))
-    await self.clients.claim()
-  })())
-})
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
 
 self.addEventListener('fetch', (event) => {
-  const request = event.request
-  if (request.method !== 'GET') return
-  const url = new URL(request.url)
-  if (url.origin !== self.location.origin) return
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/feishu/')) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request)
-        if (response.ok) {
-          const cache = await caches.open(PAGE_CACHE)
-          await cache.put(request, response.clone())
-        }
-        return response
-      } catch {
-        const cached = await caches.match(request)
-        return cached || Response.error()
-      }
-    })())
-    return
-  }
-
-  if (['script', 'style', 'image', 'font', 'manifest'].includes(request.destination)) {
-    event.respondWith((async () => {
-      const cached = await caches.match(request)
-      if (cached) return cached
-      const response = await fetch(request)
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(request);
       if (response.ok) {
-        const cache = await caches.open(ASSET_CACHE)
-        await cache.put(request, response.clone())
+        const cache = await caches.open(CACHE);
+        await cache.put(request, response.clone());
       }
-      return response
-    })())
-  }
-})
+      return response;
+    } catch (error) {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      if (request.mode === 'navigate') {
+        const page = await caches.match('./index.html');
+        if (page) return page;
+      }
+      throw error;
+    }
+  })());
+});
