@@ -3,7 +3,7 @@
 window.DAILY_LIGHT_CONFIG = {
   appId: "cli_ab9c95cdbff8dd2d",
   appSecret: "eHX2F1HrpgTkLQA3xDk15b3l3ggymYVG",
-  appToken: "KXMub82mKaWMQls4iP3cVBrTnYg?from=from_copylink",
+  appToken: "KXMub82mKaWMQls4iP3cVBrTnYg",
 
   // 一般不用填写。网页会自动找到或创建“日常拾光”数据表。
   tableId: "",
